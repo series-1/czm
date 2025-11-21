@@ -1,0 +1,125 @@
+﻿<Page x:Class="WpfMES.Views.Check.View"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+      xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+      xmlns:vms="clr-namespace:ViewModels.Check;assembly=ViewModels"
+      
+      xmlns:local="clr-namespace:WpfMES.Views"
+      mc:Ignorable="d" 
+      d:DesignHeight="700" d:DesignWidth="1170"
+      TextElement.Foreground="{DynamicResource MaterialDesignBody}"
+        Background="{x:Null}"
+      Title="checkDataPage">
+    <Page.DataContext>
+
+        <vms:ViewModel/>
+
+    </Page.DataContext>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="100"/>
+            <RowDefinition/>
+
+        </Grid.RowDefinitions>
+
+        <Grid Background="{DynamicResource MaterialDesignPaper}">
+            <StackPanel Orientation="Vertical" Margin="10 0 0 0">
+                <TextBlock Text="检测数据检索"   VerticalAlignment="Center" FontSize="20" />
+                <StackPanel Orientation="Horizontal" Margin="5 10 0 0">
+                    <StackPanel Orientation="Vertical"   Margin="5 0 0 0">
+                        <TextBlock Text="站号" VerticalAlignment="Top"/>
+                        <ComboBox Width="100" Height="25"  Margin="0 10 0 0" ItemsSource="{Binding selectStationItem ,Mode=TwoWay}" SelectedIndex="{Binding StationNum ,Mode=TwoWay}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Vertical" Margin="5 0 0 0">
+                        <TextBlock Text="品类"  VerticalAlignment="Top"/>
+                        <TextBox Width="100" Height="25"  Margin="0 10 0 0" Text="{Binding SelectProductName ,Mode=TwoWay}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Vertical"   Margin="5 0 0 0">
+                        <TextBlock Text="条形码" VerticalAlignment="Top"/>
+                        <TextBox Width="150" Height="25"  Margin="0 10 0 0" Text="{Binding SelectBarCode ,Mode=TwoWay}"/>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Vertical">
+                        <TextBlock Text="时间筛选条件"  VerticalAlignment="Top"/>
+                        <ComboBox   Width="100" Height="25" SelectionChanged="PrintText"  Margin="0 10 0 0"
+                            ItemsSource="{Binding selectTimeItem ,Mode=TwoWay}"
+                                    SelectedIndex="{Binding SelectTimeCon ,Mode=TwoWay}">
+
+
+                        </ComboBox>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Vertical" Margin="5 0 0 0">
+                        <TextBlock Text="开始时间"  VerticalAlignment="Top"/>
+                        <StackPanel Orientation="Horizontal">
+                            <DatePicker                              
+                                FirstDayOfWeek="Monday" Width="90" Height="25"  Margin="0 10 0 0" IsTodayHighlighted="True" Cursor="ScrollAll" 
+                                    SelectedDate="{Binding SelectStartDate ,Mode=TwoWay}"/>
+                            <materialDesign:TimePicker Is24Hours="True" Width="50" Margin="5 11 0 0" SelectedTime="{Binding SelectStartTime ,Mode=TwoWay}"/>
+                        </StackPanel>
+
+
+                    </StackPanel>
+                    <StackPanel Orientation="Vertical" Margin="5 0 0 0">
+                        <TextBlock Text="结束时间"  VerticalAlignment="Top"/>
+                        <StackPanel Orientation="Horizontal">
+                            <DatePicker                             
+                                FirstDayOfWeek="Monday" Width="90" Height="25" SelectedDate="{Binding SelectEndDate ,Mode=TwoWay}" Margin="0 10 0 0" IsTodayHighlighted="True" Cursor="ScrollAll"/>
+                            <materialDesign:TimePicker Is24Hours="True" Width="50" Margin="5 11 0 0" SelectedTime="{Binding SelectEndTime ,Mode=TwoWay}"/>
+                        </StackPanel>
+
+                    </StackPanel>
+
+                    <Button Content="查找" Width="60" Height="25" Margin="10 0 0 0" Command="{Binding SearchData}"/>
+                    <Button Content="重置" Width="60" Height="25" Margin="10 0 0 0" Command="{Binding ResetSearchCondition}" Cursor="Hand"/>
+                    
+                </StackPanel>
+            </StackPanel>
+
+        </Grid>
+        <Grid  Grid.Row="1" Background="{DynamicResource MaterialDesignPaper}">
+            <DataGrid ItemsSource="{Binding CheckList}" ColumnWidth="*" AutoGenerateColumns="False"  CanUserAddRows="False">
+                <DataGrid.ColumnHeaderStyle>
+                    <Style TargetType="DataGridColumnHeader">
+                        <Setter Property="Padding" Value="0"/>
+                        <Setter Property="Background" Value="{DynamicResource MaterialDesignPaper}"/>
+                    </Style>
+                </DataGrid.ColumnHeaderStyle>
+                <DataGrid.CellStyle>
+                    <Style TargetType="DataGridCell">
+                        <Setter Property="Padding" Value="0"/>
+                    </Style>
+                </DataGrid.CellStyle>
+                <DataGrid.Columns >
+                    <DataGridTextColumn Header="序号" Binding="{Binding ID}"/>
+                    <DataGridTextColumn Header="品类" Binding="{Binding productName}"/>
+                    <DataGridTextColumn Header="生产序号" Binding="{Binding productNum}"/>
+                    <DataGridTextColumn Header="材料编码" Binding="{Binding materialCode}"/>
+                    <DataGridTextColumn Header="创建时间" Binding="{Binding createTime}"/>
+                    <DataGridTextColumn Header="条码" Binding="{Binding barCode}"/>
+                    <DataGridTextColumn Header="站号" Binding="{Binding stationNum}"/>
+                    <DataGridTextColumn Header="目标重量(Kg)" Binding="{Binding targetValue}"/>
+                    <DataGridTextColumn Header="复重(Kg)" Binding="{Binding checkWeight}"/>
+                    <DataGridTextColumn Header="复重结果" Binding="{Binding checkStatus}"/>
+                    <DataGridTextColumn Header="复重时间" Binding="{Binding checkTime}"/>
+                    
+                    
+                    <DataGridTemplateColumn Header="操作">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal">
+                                    <!--<Button Content="修改" Width="60" Height="25"/>-->
+                                    <Button Content="删除" Width="60" Height="25" Command="{Binding  DeleteRowData}"  CommandParameter="{Binding ID}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn >
+
+                </DataGrid.Columns>
+
+            </DataGrid>
+        </Grid>
+    </Grid>
+</Page>

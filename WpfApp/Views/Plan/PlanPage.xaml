@@ -1,0 +1,128 @@
+﻿<Page x:Class="WpfMES.Views.Plan.PlanPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"        
+      xmlns:vms="clr-namespace:ViewModels.Plan;assembly=ViewModels"
+      xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+      
+      mc:Ignorable="d" 
+      d:DesignHeight="700" d:DesignWidth="1130"
+      TextElement.Foreground="{DynamicResource MaterialDesignBody}"
+        Background="{x:Null}"
+      Title="PlanPage"
+      >
+    <Page.DataContext>
+
+        <vms:PlanViewModel/>
+
+    </Page.DataContext>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="100"/>
+            <RowDefinition/>
+
+        </Grid.RowDefinitions>
+
+        <Grid Background="{DynamicResource MaterialDesignPaper}">
+            <StackPanel Orientation="Vertical" Margin="10 10 0 0">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="生产计划检索"  VerticalAlignment="Center" FontSize="20" />
+
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Margin="5 10 0 0">
+
+                    <StackPanel Orientation="Vertical"   Margin="5 0 0 0">
+                        <TextBlock Text="生产序号" VerticalAlignment="Top" />
+                        <TextBox Width="120" Height="25"  Margin="0 10 0 0" Text="{Binding SelectBarCode ,Mode=TwoWay}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Vertical" Margin="5 0 0 0">
+                        <TextBlock Text="品类"  VerticalAlignment="Top"/>
+                        <TextBox Width="100" Height="25"  Margin="0 10 0 0" Text="{Binding SelectProductName ,Mode=TwoWay}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Vertical"  Margin="5 0 0 0">
+                        <TextBlock Text="下发状态"  VerticalAlignment="Top"/>
+                        <ComboBox   Width="100" Height="25" SelectionChanged="PrintText"  Margin="0 10 0 0"
+                                    SelectedIndex="{Binding SelectGetStatus ,Mode=TwoWay}">
+                            <ComboBoxItem Content="无" Tag="0"/>
+                            <ComboBoxItem Content="未下发" Tag="1"/>
+                            <ComboBoxItem Content="已下发" Tag="2"/>
+
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Orientation="Vertical" Margin="5 0 0 0">
+                        <TextBlock Text="时间筛选"  VerticalAlignment="Top"/>
+                        <ComboBox   Width="130" Height="25" SelectionChanged="PrintText"  Margin="0 10 0 0"
+                                    ItemsSource="{Binding selectItem ,Mode=TwoWay}"
+                                    SelectedIndex="{Binding SelectCon ,Mode=TwoWay}">
+
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Orientation="Vertical" Margin="5 0 0 0">
+                        <TextBlock Text="开始时间"  VerticalAlignment="Top" />
+                        <StackPanel Orientation="Horizontal">
+                            <DatePicker                              
+                                FirstDayOfWeek="Monday" Width="90" Height="25" SelectedDate="{Binding SelectStartDate ,Mode=TwoWay}" Margin="0 10 0 0" IsTodayHighlighted="True" Cursor="ScrollAll"/>
+                            <materialDesign:TimePicker Is24Hours="True" Width="50" Margin="5 11 0 0" SelectedTime="{Binding SelectStartTime ,Mode=TwoWay}"/>
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Orientation="Vertical" Margin="5 0 0 0">
+                        <TextBlock Text="结束时间"  VerticalAlignment="Top"/>
+                        <StackPanel Orientation="Horizontal">
+                            <DatePicker                              
+                                FirstDayOfWeek="Monday" Width="90" Height="25" SelectedDate="{Binding SelectEndDate ,Mode=TwoWay}" Margin="0 10 0 0" IsTodayHighlighted="True" Cursor="ScrollAll"/>
+                            <materialDesign:TimePicker Is24Hours="True" Width="50" Margin="5 11 0 0" SelectedTime="{Binding SelectEndTime ,Mode=TwoWay}"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <Button x:Name="btnFind" Content="查询" Width="60" Height="25" Margin="10 0 0 0" Command="{Binding SearchPlan}" Cursor="Hand"/>
+                    <Button x:Name="btnReset" Content="新增" Width="60" Height="25" Margin="10 0 0 0" Click="btnCreat_Click" Cursor="Hand"/>
+                    <Button Content="删除未下发" Width="100" Height="25" Margin="10 0 0 0" Command="{Binding DeleteNotGetPlan}" Cursor="Hand"  />
+
+                </StackPanel>
+            </StackPanel>
+
+        </Grid>
+        <Grid  Grid.Row="1" Background="{DynamicResource MaterialDesignPaper}">
+            <DataGrid ItemsSource="{Binding PlanList}"  AutoGenerateColumns="False"  CanUserAddRows="False">
+                <DataGrid.ColumnHeaderStyle>
+                    <Style TargetType="DataGridColumnHeader">
+                        <Setter Property="Padding" Value="0"/>
+                        <Setter Property="Background" Value="{DynamicResource MaterialDesignPaper}"/>
+                    </Style>
+                </DataGrid.ColumnHeaderStyle>
+                <DataGrid.CellStyle>
+                    <Style TargetType="DataGridCell">
+                        <Setter Property="Padding" Value="0"/>
+                    </Style>
+                </DataGrid.CellStyle>
+                <DataGrid.Columns >
+                    <DataGridTextColumn Header="序号" Width="80"  Binding="{Binding ID}"/>                    
+                    <DataGridTextColumn Header="品类" Width="100" Binding="{Binding productName}"/>
+                    <DataGridTextColumn Header="生产序号" Width="150" Binding="{Binding productNum}"/>
+                    <DataGridTextColumn Header="材料编码" Width="100" Binding="{Binding materialCode}"/>
+                    <DataGridTextColumn Header="计划创建时间" Width="150" Binding="{Binding createTime}"/>
+                    <DataGridTextColumn Header="目标重量(Kg)" Width="100" Binding="{Binding targetValue}"/>
+                    <DataGridTextColumn Header="下发时间" Width="150" Binding="{Binding getTime}"/>
+                    <DataGridTextColumn Header="下发状态" Width="80" Binding="{Binding getStatus}"/>
+                    <DataGridTemplateColumn Header="操作" Width="130">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="修改" Width="60" Height="25" Tag="{Binding ID}" Click="btnEditClick"/>
+                                    <Button Content="删除" Width="60" Height="25" 
+                                            Command="{Binding  DeleteRowPlan}" 
+                                            CommandParameter="{Binding ID}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn >
+
+                </DataGrid.Columns>
+
+            </DataGrid>
+        </Grid>
+    </Grid>
+</Page>
