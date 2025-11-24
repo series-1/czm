@@ -98,6 +98,9 @@
     <Reference Include="SkiaSharp.Views.WPF, Version=2.88.0.0, Culture=neutral, PublicKeyToken=0738eb9f132ed756, processorArchitecture=MSIL">
       <HintPath>..\packages\SkiaSharp.Views.WPF.2.88.0-preview.155\lib\net462\SkiaSharp.Views.WPF.dll</HintPath>
     </Reference>
+    <Reference Include="SqlSugar, Version=5.1.4.207, Culture=neutral, processorArchitecture=MSIL">
+      <HintPath>..\packages\SqlSugar.5.1.4.207\lib\SqlSugar.dll</HintPath>
+    </Reference>
     <Reference Include="System" />
     <Reference Include="System.Buffers, Version=4.0.3.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
       <HintPath>..\packages\System.Buffers.4.5.1\lib\net461\System.Buffers.dll</HintPath>
@@ -179,6 +182,7 @@
     <Compile Include="RFIDModels\RinseUpdate.cs" />
     <Compile Include="S7Client\ViewModel.cs" />
     <Compile Include="Set\ViewModel.cs" />
+    <Compile Include="SQL\ProduceData.cs" />
     <Compile Include="SQL\SQLOprate.cs" />
     <Compile Include="Log\LogAdd.cs" />
     <Compile Include="SQL\SqlServerClient.cs" />

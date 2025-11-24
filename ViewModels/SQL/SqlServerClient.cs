@@ -1,10 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Data;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-
+using SqlSugar;
 namespace ViewModels.SQL
 {
     internal class SqlServerClient
@@ -27,7 +26,7 @@ namespace ViewModels.SQL
                 SqlSugarClient dataBase = new SqlSugarClient(new ConnectionConfig
                 {
                     ConnectionString = $"Server={hostIP};Port={hostPort};Database={dBName};User Id={user};Password={password}; pooling=true;minpoolsize=5;maxpoolsize=300;ConnectionTimeout=5",
-                    DbType = DbType.MySql,
+                    DbType = DbType.SqlServer,
                     IsAutoCloseConnection = true
                 });
                 //先把dataBase返回回去，在后面连上后可以自动重连使用

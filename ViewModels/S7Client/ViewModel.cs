@@ -338,7 +338,29 @@ namespace ViewModels.S7Client
             }
         }
 
-      
+        /// <summary>
+        /// 写入上传状态
+        /// </summary>
+        /// <param name="targetAddress"></param>
+        /// <param name="state"></param>
+        /// <returns></returns>
+        public bool WriteUpdataState(string targetAddress, bool state)
+        {
+
+            try
+            {
+                //写入某地址状态
+                myplc.Write(targetAddress,state);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"写入上传状态点位{targetAddress},{state} 失败：{ex.Message}");
+                return false;
+            }
+        }
+
+
 
 
     }
