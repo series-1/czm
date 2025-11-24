@@ -21,6 +21,7 @@ using ViewModels.SQL;
 using NPOI.POIFS.Crypt.Dsig;
 using Org.BouncyCastle.Math;
 using static ViewModels.RFIDModels.Model;
+using System.Timers;
 
 namespace ViewModels.MESCom
 {

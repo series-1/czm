@@ -181,6 +181,7 @@
     <Compile Include="Set\ViewModel.cs" />
     <Compile Include="SQL\SQLOprate.cs" />
     <Compile Include="Log\LogAdd.cs" />
+    <Compile Include="SQL\SqlServerClient.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="app.config" />

@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
+using static SkiaSharp.HarfBuzz.SKShaper;
 
 namespace ViewModels.S7Client
 {
@@ -281,6 +282,63 @@ namespace ViewModels.S7Client
             }
         }
 
+        /// <summary>
+        /// 检查PLC的上传点位信息
+        /// </summary>
+        /// <param name="sender"></param>
+        /// <param name="e"></param>
+        private bool CheckPlcUpdateFlags(string targetAddress)
+        {
+            try
+            {
+                // 读取点位值
+                object isTriggered = myplc.Read(targetAddress);
+                if (isTriggered is bool boolValue)
+                {
+                    return (bool)isTriggered;
+                }
+                else 
+                {
+                    
+                }
+                return false;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"轮询上传点位{targetAddress}失败：{ex.Message}"); 
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// 检查PLC的下载点位信息
+        /// </summary>
+        /// <param name="sender"></param>
+        /// <param name="e"></param>
+        private bool CheckPlcDownloadFlags(string targetAddress)
+        {
+            try
+            {
+                // 读取点位值
+                object isTriggered = myplc.Read(targetAddress);
+                if (isTriggered is bool boolValue)
+                {
+                    return (bool)isTriggered;
+                }
+                else
+                {
+
+                }
+                return false;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"轮询下载点位{targetAddress}失败：{ex.Message}");
+                return false;
+            }
+        }
+
+      
 
 
     }
