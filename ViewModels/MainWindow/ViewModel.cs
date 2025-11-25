@@ -11,8 +11,15 @@ using ViewModels.MESCom;
 using ViewModels.communicate;
 using ViewModels.Log;
 using static System.Net.WebRequestMethods;
+using S7.Net;
+using SqlSugar;
+using ViewModels.SQL;
 namespace ViewModels.MainWindow
 {
+
+    /// <summary>
+    /// 主函数，补充业务代码
+    /// </summary>
     public  class ViewModel : NotifyBase
     {
         private  string loginUserName { get; set; } = "789";
@@ -34,6 +41,9 @@ namespace ViewModels.MainWindow
         }
         private MESCom.ViewModel MESCom = new MESCom.ViewModel();
         private communicate.communicateSQL in_communicate = new communicate.communicateSQL();
+
+        private S7Client.ViewModel S7Client = new S7Client.ViewModel();
+        private SQL.SqlServerClient sqlSugarClient = new SqlServerClient();
         public ViewModel()
         {
             LoginUserName = UserModelStatic.LoginUserName;
@@ -79,6 +89,14 @@ namespace ViewModels.MainWindow
                 }
 
             }
+
+            
+
+            void CheckPlcFlagsSendData2SqlServer()
+            {
+
+            }
+
 
         }
 

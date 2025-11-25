@@ -9,6 +9,14 @@ namespace ViewModels.SQL
     internal class SqlServerClient
     {
 
+
+        //数据库相关变量
+        private static string sqlServerHostIP = "localhost";
+        private static int sqlServerHostPort = 1433;
+        private static string sqlServerUserName = "sa";
+        private static string sqlServerPassword = "123456";
+        private static string sqlServerDbName = "ZhongHua";
+        private SqlSugarClient dataBase;
         /// <summary>
         /// 静态的创建数据库对象，此时不会连接数据库
         /// </summary>
@@ -34,9 +42,111 @@ namespace ViewModels.SQL
             }
             catch (Exception ex)
             {
-                logger.Warn(ex, "创建数据库实例失败");
+                Console.WriteLine("创建数据库实例失败"+ex.Message );
             }
             return result;
         }
+
+        public SqlServerClient()
+        {
+            dataBase = SqlSugarClient(sqlServerDbName, sqlServerHostIP, sqlServerHostPort, sqlServerUserName, sqlServerPassword);
+            try
+            {
+                // 设置命令超时
+                dataBase.Ado.CommandTimeOut = 10; // 设置命令超时为60秒
+                //InitializeDatabaseAsync(); //尝试初始化
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex);
+            }
+        }
+
+        /// <summary>
+        /// 根据桶号更新压残数据
+        /// </summary>
+        /// <param name="barrelID">要更新记录的桶号</param>
+        /// <param name="dataToUpdate">包含要更新字段的对象（只填充需要更新的字段）</param>
+        /// <returns>是否更新成功</returns>
+        public bool UpdatePressDataByBarrelID(string barrelID, ProduceData dataToUpdate)
+        {
+            if (string.IsNullOrEmpty(barrelID))
+            {
+                Console.WriteLine("错误：桶号不能为空。");
+                return false;
+            }
+            if (dataToUpdate == null)
+            {
+                Console.WriteLine("错误：传入的数据对象为null。");
+                return false;
+            }
+
+            try
+            {
+                var updateable = dataBase.Updateable(dataToUpdate).Where(p => p.BarrelID == barrelID);
+                // 只更新dataToUpdate值不为 null 的属性
+                int affectedRows = updateable.ExecuteCommand();
+
+                if (affectedRows > 0)
+                {
+                    Console.WriteLine($"成功更新桶号为 '{barrelID}' 的生产数据。");
+                    return true;
+                }
+                else
+                {
+                    Console.WriteLine($"警告：未找到桶号为 '{barrelID}' 的记录，或已有完整数据。");
+                    return false;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"更新桶号为 '{barrelID}' 的数据时发生异常: {ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// 根据桶号更新润洗数据
+        /// </summary>
+        /// <param name="barrelID">要更新记录的桶号</param>
+        /// <param name="dataToUpdate">包含要更新字段的对象（只填充需要更新的字段）</param>
+        /// <returns>是否更新成功</returns>
+        public bool UpdateRinseDataByBarrelID(string barrelID, ProduceData dataToUpdate)
+        {
+            if (string.IsNullOrEmpty(barrelID))
+            {
+                Console.WriteLine("错误：桶号不能为空。");
+                return false;
+            }
+            if (dataToUpdate == null)
+            {
+                Console.WriteLine("错误：传入的数据对象为null。");
+                return false;
+            }
+
+            try
+            {
+                var updateable = dataBase.Updateable(dataToUpdate).Where(p => p.BarrelID == barrelID);
+                // 只更新dataToUpdate值不为 null 的属性
+                int affectedRows = updateable.ExecuteCommand();
+
+                if (affectedRows > 0)
+                {
+                    Console.WriteLine($"成功更新桶号为 '{barrelID}' 的生产数据。");
+                    return true;
+                }
+                else
+                {
+                    Console.WriteLine($"警告：未找到桶号为 '{barrelID}' 的记录，或已有完整数据。");
+                    return false;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"更新桶号为 '{barrelID}' 的数据时发生异常: {ex.Message}");
+                return false;
+            }
+        }
+
     }
 }
