@@ -287,7 +287,7 @@ namespace ViewModels.S7Client
         /// </summary>
         /// <param name="sender"></param>
         /// <param name="e"></param>
-        private bool CheckPlcUpdateFlags(string targetAddress)
+        public bool CheckPlcUpdateFlags(string targetAddress)
         {
             try
             {
@@ -360,9 +360,168 @@ namespace ViewModels.S7Client
             }
         }
 
+        /// <summary>
+        /// 从PLC的指定数据块(DB)DataBlock地址读取字符串
+        /// </summary>
+        /// <param name="dataType">数据类型，对于DB块，这里应传入 DataType.DB</param>
+        /// <param name="db">数据块编号，例如 DB1 则传入 1</param>
+        /// <param name="startByteAdr">起始字节地址，例如从 DB1.DBB20 开始，则传入 20</param>
+        /// <param name="strLen">要读取的字节长度，即字符串的最大长度</param>
+        /// <returns>读取到的字符串，如果读取失败则返回 null</returns>
+        public string ReadString(DataType dataType, int db, int startByteAdr, int strLen)
+        {
+            // 输入参数验证
+            if (strLen <= 0)
+            {
+                Console.WriteLine("错误：字符串长度必须大于0");
+                return null;
+            }
+            // 通常读取字符串是从DB块，这里可以加一个提醒，但不强制限制
+            if (dataType != DataType.DataBlock)
+            {
+                Console.WriteLine("非DB块读取字符串");
+            }
+
+            try
+            {
+                byte[] byteData = myplc.ReadBytes(dataType, db, startByteAdr, strLen);
+                if (byteData == null || byteData.Length == 0)
+                {
+                    Console.WriteLine($"读取失败：从 {dataType} {db}, 字节 {startByteAdr} 未获取到任何数据。");
+                    return null;
+                }
+                // 将字节数组转换为字符串,猜测为ASCII
+                string resultString = Encoding.ASCII.GetString(byteData);
+                // 截取掉空字符
+                int nullIndex = resultString.IndexOf('\0');
+                if (nullIndex != -1)
+                {
+                    resultString = resultString.Substring(0, nullIndex);
+                }
+                resultString = resultString.Trim();
+                Console.WriteLine($"读取成功！地址: {dataType} {db}.DBB{startByteAdr}, 长度: {strLen}, 值: \"{resultString}\"");
+                return resultString;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"读取字符串时发生异常: {ex.Message}");
+                return null;
+            }
+        }
 
 
+        /// <summary>
+        /// 读取字节并转换为指定类型，处理字节序
+        /// </summary>
+        /// <typeparam name="T">目标数据类型</typeparam>
+        /// <param name="dataType">数据类型</param>
+        /// <param name="db">DB块号</param>
+        /// <param name="startByteAdr">起始字节地址</param>
+        /// <param name="converter">转换委托</param>
+        /// <returns>转换后的值</returns>
+        private T ReadBytesAndConvert<T>(DataType dataType, int db, int startByteAdr, Func<byte[], T> converter)
+        {
+            int size = System.Runtime.InteropServices.Marshal.SizeOf<T>();
+            try
+            {
+                byte[] byteData = myplc.ReadBytes(dataType, db, startByteAdr, size);
 
+                if (byteData == null || byteData.Length == 0)
+                {
+                    Console.WriteLine($"读取失败：从 {dataType} {db}, 字节 {startByteAdr} 未获取到任何数据。");
+                    // 假设你的类有错误码和错误信息属性
+                    // LastErrorCode = -1; 
+                    // LastErrorString = "未获取到数据";
+                    return default(T);
+                }
+
+                // PLC (S7) 通常是大端序，PC是小端序，需要反转字节
+                if (BitConverter.IsLittleEndian)
+                {
+                    Array.Reverse(byteData);
+                }
+
+                return converter(byteData);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"读取数据时发生异常: {ex.Message}");
+                // LastErrorCode = -2;
+                // LastErrorString = ex.Message;
+                return default(T);
+            }
+        }
+        /// <summary>
+        /// 读取16位整数 (Int / Word)
+        /// </summary>
+        public int ReadInt(DataType dataType, int db, int startByteAdr)
+        {
+            return ReadBytesAndConvert(dataType, db, startByteAdr, (bytes) => BitConverter.ToInt16(bytes, 0));
+        }
+
+        /// <summary>
+        /// 读取32位整数 (DInt / Double Word)
+        /// </summary>
+        public int ReadDInt(DataType dataType, int db, int startByteAdr)
+        {
+            return ReadBytesAndConvert(dataType, db, startByteAdr, (bytes) => BitConverter.ToInt32(bytes, 0));
+        }
+
+        /// <summary>
+        /// 读取64位整数 (LInt)
+        /// </summary>
+        public long ReadLInt(DataType dataType, int db, int startByteAdr)
+        {
+            return ReadBytesAndConvert(dataType, db, startByteAdr, (bytes) => BitConverter.ToInt64(bytes, 0));
+        }
+
+        /// <summary>
+        /// 读取32位浮点数 (Real)
+        /// </summary>
+        public float ReadReal(DataType dataType, int db, int startByteAdr)
+        {
+            return ReadBytesAndConvert(dataType, db, startByteAdr, (bytes) => BitConverter.ToSingle(bytes, 0));
+        }
+
+        /// <summary>
+        /// 读取布尔值 (Bool)
+        /// </summary>
+        /// <param name="dataType">数据类型，通常是 DataType.DataBlock</param>
+        /// <param name="db">数据块编号</param>
+        /// <param name="startByteAdr">起始字节地址</param>
+        /// <param name="bitNumber">位编号 (0-7)</param>
+        /// <returns>读取到的布尔值，如果失败则返回 false</returns>
+        public bool ReadBool(DataType dataType, int db, int startByteAdr, int bitNumber)
+        {
+            if (bitNumber < 0 || bitNumber > 7)
+            {
+                Console.WriteLine($"错误：位编号 {bitNumber} 超出范围 (0-7)。");
+                return false;
+            }
+
+            try
+            {
+                // 布尔值存储在一个字节中，所以只需要读取1个字节
+                byte[] byteData = myplc.ReadBytes(dataType, db, startByteAdr, 1);
+
+                if (byteData == null || byteData.Length == 0)
+                {
+                    Console.WriteLine($"读取失败：从 {dataType} {db}, 字节 {startByteAdr} 未获取到任何数据。");
+                    return false;
+                }
+
+                // 通过位运算判断指定位是否为1
+                bool result = (byteData[0] & (1 << bitNumber)) != 0;
+
+                Console.WriteLine($"读取成功！地址: {dataType} {db}.DBX{startByteAdr}.{bitNumber}, 值: {result}");
+                return result;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"读取布尔值时发生异常: {ex.Message}");
+                return false;
+            }
+        }
     }
 
 

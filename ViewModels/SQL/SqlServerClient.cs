@@ -63,6 +63,49 @@ namespace ViewModels.SQL
         }
 
         /// <summary>
+        /// 根据桶号更新上线的数据
+        /// </summary>
+        /// <param name="barrelID">要更新记录的桶号</param>
+        /// <param name="dataToUpdate">包含要更新字段的对象（只填充需要更新的字段）</param>
+        /// <returns>是否更新成功</returns>
+        public bool UpdateFirstDataByBarrelID(string barrelID, ProduceData dataToUpdate)
+        {
+            if (string.IsNullOrEmpty(barrelID))
+            {
+                Console.WriteLine("错误：桶号不能为空。");
+                return false;
+            }
+            if (dataToUpdate == null)
+            {
+                Console.WriteLine("错误：传入的数据对象为null。");
+                return false;
+            }
+
+            try
+            {
+                var updateable = dataBase.Updateable(dataToUpdate).Where(p => p.BarrelID == barrelID);
+                // 更新dataToUpdate值不为 null 的属性
+                int affectedRows = updateable.ExecuteCommand();
+
+                if (affectedRows > 0)
+                {
+                    Console.WriteLine($"成功更新桶号为 '{barrelID}' 的上线数据。");
+                    return true;
+                }
+                else
+                {
+                    Console.WriteLine($"警告：未找到桶号为 '{barrelID}' 的记录，或已有完整数据。");
+                    return false;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"更新桶号为 '{barrelID}' 的数据时发生异常: {ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>
         /// 根据桶号更新压残数据
         /// </summary>
         /// <param name="barrelID">要更新记录的桶号</param>
@@ -84,12 +127,12 @@ namespace ViewModels.SQL
             try
             {
                 var updateable = dataBase.Updateable(dataToUpdate).Where(p => p.BarrelID == barrelID);
-                // 只更新dataToUpdate值不为 null 的属性
+                // 更新dataToUpdate值不为 null 的属性
                 int affectedRows = updateable.ExecuteCommand();
 
                 if (affectedRows > 0)
                 {
-                    Console.WriteLine($"成功更新桶号为 '{barrelID}' 的生产数据。");
+                    Console.WriteLine($"成功更新桶号为 '{barrelID}' 的压残数据。");
                     return true;
                 }
                 else
@@ -127,12 +170,10 @@ namespace ViewModels.SQL
             try
             {
                 var updateable = dataBase.Updateable(dataToUpdate).Where(p => p.BarrelID == barrelID);
-                // 只更新dataToUpdate值不为 null 的属性
-                int affectedRows = updateable.ExecuteCommand();
-
+                int affectedRows = updateable.ExecuteCommand();       
                 if (affectedRows > 0)
                 {
-                    Console.WriteLine($"成功更新桶号为 '{barrelID}' 的生产数据。");
+                    Console.WriteLine($"成功更新桶号为 '{barrelID}' 的润洗数据。");
                     return true;
                 }
                 else
