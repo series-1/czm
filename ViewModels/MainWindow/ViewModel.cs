@@ -14,6 +14,7 @@ using static System.Net.WebRequestMethods;
 using S7.Net;
 using SqlSugar;
 using ViewModels.SQL;
+using ViewModels.S7Client;
 namespace ViewModels.MainWindow
 {
 
@@ -41,7 +42,7 @@ namespace ViewModels.MainWindow
         }
         private MESCom.ViewModel MESCom = new MESCom.ViewModel();
         private communicate.communicateSQL in_communicate = new communicate.communicateSQL();
-
+        LogAdd add = new LogAdd();
         private S7Client.ViewModel S7Client = new S7Client.ViewModel();
         private SQL.SqlServerClient sqlSugarClient = new SqlServerClient();
         public ViewModel()
@@ -90,19 +91,25 @@ namespace ViewModels.MainWindow
 
             }
 
+           
+
+
 
             const int baseUpdateStartByte = 24;   // G1站 update 结构的起始字节
             const int stationOffset = 102;        // 每个站之间的字节偏移量
             const int dataAreaOffset = 6;         // Data结构在update结构之后的偏移量 (30 - 24 = 6)
 
+            /// <summary>
+            /// 查询PLC点位并写入数据库进程
+            /// </summary>
             void CheckPlcFlagsSendData2SqlServer()
             {
 
                 while (true)
                 {
-
+                    Thread.Sleep(100);
                     S7Client.connectPLC();
-                    //检查上线的标志位,并且进行数据上传操作
+                    // 检查上线的标志位,并且进行数据上传操作
                     if (S7Client.CheckPlcUpdateFlags("DB92.DBX0.0"))
                     {
                         string targetBarrelID = S7Client.ReadString(DataType.DataBlock, 92, 6, 10);//获取上线的桶号
@@ -110,11 +117,11 @@ namespace ViewModels.MainWindow
                         // 创建一个Data 对象
                         var dataToUpdate = new ProduceData
                         {
-
+                            BarrelID = targetBarrelID,
+                            LiquidWeight = S7Client.ReadReal(DataType.DataBlock, 92, 68), // 净重
                             PressUpdateTime = DateTime.Now, //时间戳
                         };
-
-                        bool isSuccess = sqlSugarClient.UpdateFirstDataByBarrelID(targetBarrelID, dataToUpdate);
+                        bool isSuccess = sqlSugarClient.InsertProduceData(dataToUpdate);
 
                         if (isSuccess)
                         {
@@ -132,10 +139,8 @@ namespace ViewModels.MainWindow
 
                         try
                         {
-                            // 1. 从PLC中读取所有需要的数据
+                            // 从PLC中读取所有需要的数据
                             string targetBarrelID = S7Client.ReadString(DataType.DataBlock, 91, 8, 10); // 获取压残的桶号 (String[10] at Byte 8)
-
-                            // 为了代码健壮性，检查桶号是否有效
                             if (string.IsNullOrEmpty(targetBarrelID))
                             {
                                 throw new Exception("从PLC读取的桶号为空，无法进行数据库更新。");
@@ -147,7 +152,7 @@ namespace ViewModels.MainWindow
                             float pressAfterPush = S7Client.ReadReal(DataType.DataBlock, 91, 32); // 压残后压力 
                             string pressOutProcessFault = S7Client.ReadString(DataType.DataBlock, 91, 36, 2); // 压残流程错误
 
-                            // 2. 创建并填充数据对象
+                            // 创建并填充数据对象
                             var dataToUpdate = new ProduceData
                             {
                                 BarrelID = targetBarrelID,
@@ -158,11 +163,24 @@ namespace ViewModels.MainWindow
                                 PressAfterPush = pressAfterPush,
                                 PressFaultCode = string.IsNullOrEmpty(pressOutProcessFault) ? 0 : int.Parse(pressOutProcessFault), // 将错误字符串转为数字
                                 PressUpdateTime = DateTime.Now, // 由MES系统记录上传时间
-
                             };
 
+                            //targetBarrelID = "ZL21200815";
+                            //var dataToUpdate = new ProduceData
+                            //{
+                            //    BarrelID = targetBarrelID,
+                            //    PressOutStation = 9,
+                            //    PressBeforePush = 9,
+                            //    // 注意：根据你的数据库表结构，压残时间可能是float或int类型，这里需要根据实际情况转换
+                            //    PressOutTime = (float)9, // 假设数据库字段是float
+                            //    PressAfterPush = 9,
+                            //    PressFaultCode = 9, // 将错误字符串转为数字
+                            //    PressUpdateTime = DateTime.Now, // 由MES系统记录上传时间
+
+                            //};
+
                             // 更新数据库
-                            bool isSuccess = sqlSugarClient.UpdateFirstDataByBarrelID(targetBarrelID, dataToUpdate);
+                            bool isSuccess = sqlSugarClient.UpdatePressDataByBarrelID(targetBarrelID, dataToUpdate);
 
                             if (isSuccess)
                             {
@@ -228,7 +246,7 @@ namespace ViewModels.MainWindow
                             };
 
                             // 更新数据库
-                            bool isSuccess = sqlSugarClient.UpdateFirstDataByBarrelID(targetBarrelID, dataToUpdate);
+                            bool isSuccess = sqlSugarClient.UpdatePressDataByBarrelID(targetBarrelID, dataToUpdate);
 
                             if (isSuccess)
                             {
@@ -290,7 +308,7 @@ namespace ViewModels.MainWindow
                             };
 
                             // 3. 调用数据库更新函数
-                            bool isSuccess = sqlSugarClient.UpdateFirstDataByBarrelID(targetBarrelID, dataToUpdate);
+                            bool isSuccess = sqlSugarClient.UpdateC106DataByBarrelID(targetBarrelID, dataToUpdate);
 
                             if (isSuccess)
                             {
@@ -319,8 +337,7 @@ namespace ViewModels.MainWindow
                             }
                         }
                     }
-
-                    //循环检查8个润洗站的状态
+                    // 循环检查8个润洗站的状态
                     for (int i = 0; i < 8; i++)
                     {
                         // 3. 动态计算当前站的相关地址
@@ -397,7 +414,7 @@ namespace ViewModels.MainWindow
                                 };
 
                                 // 3. 调用数据库更新函数
-                                bool isSuccess = sqlSugarClient.UpdateFirstDataByBarrelID(targetBarrelID, dataToUpdate);
+                                bool isSuccess = sqlSugarClient.UpdateRinseDataByBarrelID(targetBarrelID, dataToUpdate);
 
                                 if (isSuccess)
                                 {
@@ -424,7 +441,7 @@ namespace ViewModels.MainWindow
                             }
                         }
                     }
-                    // 检查至立库主数据上传请求标志位
+                    // 检查C302段数据上传请求标志位
                     if (S7Client.CheckPlcUpdateFlags("DB29.DBX0.0")) // 检查 "request" 标志位 (DB29, Byte 0, Bit 0)
                     {
                         Console.WriteLine("检测到PLC至立库主数据上传请求，开始处理...");
@@ -448,13 +465,10 @@ namespace ViewModels.MainWindow
                                 BarrelID = targetBarrelID,
                                 BarrelLiquidWeight = barrelLiquidWeight,  // 更新毛重
                                 LiquidWeight = liquidWeight,              // 更新净重
-                                                                          // 可以根据需要添加其他相关字段，例如一个通用的更新时间戳
-                                                                          // OnlineTime = DateTime.Now 
                             };
 
                             // 3. 调用数据库更新函数
-                            bool isSuccess = sqlSugarClient.UpdateFirstDataByBarrelID(targetBarrelID, dataToUpdate);
-
+                            bool isSuccess = sqlSugarClient.UpdateC302DataByBarrelID(targetBarrelID, dataToUpdate);
                             if (isSuccess)
                             {
                                 Console.WriteLine($"更新至立库主数据成功。桶号: {targetBarrelID}, 毛重: {barrelLiquidWeight}, 净重: {liquidWeight}");
@@ -485,7 +499,9 @@ namespace ViewModels.MainWindow
                 }
             }
 
-
+            Thread CheckPlcFlagsSendData2SqlServerThread = new Thread(CheckPlcFlagsSendData2SqlServer);
+            CheckPlcFlagsSendData2SqlServerThread.Name = nameof(CheckPlcFlagsSendData2SqlServer);
+            CheckPlcFlagsSendData2SqlServerThread.Start();
         }
 
 
