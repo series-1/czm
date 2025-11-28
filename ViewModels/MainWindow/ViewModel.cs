@@ -104,38 +104,65 @@ namespace ViewModels.MainWindow
             /// </summary>
             void CheckPlcFlagsSendData2SqlServer()
             {
+                // 建议将 LogAdd 实例化放在循环外部，避免重复创建
+                LogAdd add = new LogAdd();
 
                 while (true)
                 {
                     Thread.Sleep(100);
-                    S7Client.connectPLC();
+                    try
+                    {
+                        S7Client.connectPLC();
+                    }
+                    catch (Exception ex)
+                    {
+                        add.textLogAdd($"连接PLC失败: {ex.Message}");
+                        // 如果连接失败，跳过本次循环，等待下一次重试
+                        continue;
+                    }
+
                     // 检查上线的标志位,并且进行数据上传操作
                     if (S7Client.CheckPlcUpdateFlags("DB92.DBX0.0"))
                     {
-                        string targetBarrelID = S7Client.ReadString(DataType.DataBlock, 92, 6, 10);//获取上线的桶号
-
-                        // 创建一个Data 对象
-                        var dataToUpdate = new ProduceData
+                        string processName = "上线任务";
+                        try
                         {
-                            BarrelID = targetBarrelID,
-                            LiquidWeight = S7Client.ReadReal(DataType.DataBlock, 92, 68), // 净重
-                            PressUpdateTime = DateTime.Now, //时间戳
-                        };
-                        bool isSuccess = sqlSugarClient.InsertProduceData(dataToUpdate);
+                            string targetBarrelID = S7Client.ReadString(DataType.DataBlock, 92, 6, 10);//获取上线的桶号
 
-                        if (isSuccess)
-                        {
-                            Console.WriteLine("更新上线任务已成功完成。");
+                            if (string.IsNullOrEmpty(targetBarrelID))
+                            {
+                                throw new Exception("从PLC读取的桶号为空。");
+                            }
+
+                            // 创建一个Data 对象
+                            var dataToUpdate = new ProduceData
+                            {
+                                BarrelID = targetBarrelID,
+                                LiquidWeight = S7Client.ReadReal(DataType.DataBlock, 92, 68), // 净重
+                                PressUpdateTime = DateTime.Now, //时间戳
+                            };
+                            bool isSuccess = sqlSugarClient.InsertProduceData(dataToUpdate);
+
+                            if (isSuccess)
+                            {
+                                add.textLogAdd($"成功完成{processName}。桶号: {targetBarrelID}");
+                            }
+                            else
+                            {
+                                add.textLogAdd($"失败：{processName}处理未找到记录或数据库操作失败。桶号: {targetBarrelID}");
+                            }
                         }
-                        else
+                        catch (Exception ex)
                         {
-                            Console.WriteLine("更新上线任务失败或未找到记录。");
+                            add.textLogAdd($"处理{processName}时发生严重错误: {ex.Message}");
                         }
                     }
+
                     // 检查压残工位1的标志位,并且进行数据上传操作
                     if (S7Client.CheckPlcUpdateFlags("DB91.DBX0.0")) // 检查 "请求上传" (request) 标志位
                     {
-                        Console.WriteLine("检测到PLC压残数据上传请求，开始处理...");
+                        string processName = "压残工位1数据上传";
+                        add.textLogAdd($"检测到PLC {processName}请求，开始处理...");
 
                         try
                         {
@@ -158,46 +185,31 @@ namespace ViewModels.MainWindow
                                 BarrelID = targetBarrelID,
                                 PressOutStation = pressOutStation,
                                 PressBeforePush = pressBeforePush,
-                                // 注意：根据你的数据库表结构，压残时间可能是float或int类型，这里需要根据实际情况转换
                                 PressOutTime = (float)pressOutTime, // 假设数据库字段是float
                                 PressAfterPush = pressAfterPush,
                                 PressFaultCode = string.IsNullOrEmpty(pressOutProcessFault) ? 0 : int.Parse(pressOutProcessFault), // 将错误字符串转为数字
                                 PressUpdateTime = DateTime.Now, // 由MES系统记录上传时间
                             };
 
-                            //targetBarrelID = "ZL21200815";
-                            //var dataToUpdate = new ProduceData
-                            //{
-                            //    BarrelID = targetBarrelID,
-                            //    PressOutStation = 9,
-                            //    PressBeforePush = 9,
-                            //    // 注意：根据你的数据库表结构，压残时间可能是float或int类型，这里需要根据实际情况转换
-                            //    PressOutTime = (float)9, // 假设数据库字段是float
-                            //    PressAfterPush = 9,
-                            //    PressFaultCode = 9, // 将错误字符串转为数字
-                            //    PressUpdateTime = DateTime.Now, // 由MES系统记录上传时间
-
-                            //};
-
                             // 更新数据库
                             bool isSuccess = sqlSugarClient.UpdatePressDataByBarrelID(targetBarrelID, dataToUpdate);
 
                             if (isSuccess)
                             {
-                                Console.WriteLine($"更新压残任务已成功完成。桶号: {targetBarrelID}");
+                                add.textLogAdd($"成功完成{processName}。桶号: {targetBarrelID}");
                                 //向PLC写回成功结果
                                 S7Client.WriteUpdataState("DB91.DBX0.2", true); // 置位 "上传完成" (done) 标志位
                             }
                             else
                             {
-                                Console.WriteLine($"更新压残任务失败或未找到记录。桶号: {targetBarrelID}");
+                                add.textLogAdd($"失败：{processName}未找到记录或数据库操作失败。桶号: {targetBarrelID}");
                                 //向PLC写回失败结果
                                 S7Client.WriteUpdataState("DB91.DBX0.1", true); // 置位 "上传错误" (error) 标志位
                             }
                         }
                         catch (Exception ex)
                         {
-                            Console.WriteLine($"处理压残数据时发生严重错误: {ex.Message}");
+                            add.textLogAdd($"处理{processName}时发生严重错误: {ex.Message}");
                             // 如果发生异常，也向PLC写回错误标志
                             try
                             {
@@ -205,14 +217,16 @@ namespace ViewModels.MainWindow
                             }
                             catch (Exception writeEx)
                             {
-                                Console.WriteLine($"向PLC写入错误标志时也发生错误: {writeEx.Message}");
+                                add.textLogAdd($"向PLC写入{processName}错误标志时也发生错误: {writeEx.Message}");
                             }
                         }
                     }
+
                     // 检查压残工位2的标志位,并且进行数据上传操作
                     if (S7Client.CheckPlcUpdateFlags("DB91.DBX40.0")) // 检查 "请求上传" (request) 标志位
                     {
-                        Console.WriteLine("检测到PLC压残数据上传请求，开始处理...");
+                        string processName = "压残工位2数据上传";
+                        add.textLogAdd($"检测到PLC {processName}请求，开始处理...");
 
                         try
                         {
@@ -237,12 +251,10 @@ namespace ViewModels.MainWindow
                                 BarrelID = targetBarrelID,
                                 PressOutStation = pressOutStation,
                                 PressBeforePush = pressBeforePush,
-                                // 注意：根据你的数据库表结构，压残时间可能是float或int类型，这里需要根据实际情况转换
                                 PressOutTime = (float)pressOutTime, // 假设数据库字段是float
                                 PressAfterPush = pressAfterPush,
                                 PressFaultCode = string.IsNullOrEmpty(pressOutProcessFault) ? 0 : int.Parse(pressOutProcessFault), // 将错误字符串转为数字
                                 PressUpdateTime = DateTime.Now, // 由MES系统记录上传时间
-
                             };
 
                             // 更新数据库
@@ -250,20 +262,20 @@ namespace ViewModels.MainWindow
 
                             if (isSuccess)
                             {
-                                Console.WriteLine($"更新压残任务已成功完成。桶号: {targetBarrelID}");
+                                add.textLogAdd($"成功完成{processName}。桶号: {targetBarrelID}");
                                 //向PLC写回成功结果
                                 S7Client.WriteUpdataState("DB91.DBX40.2", true); // 置位 "上传完成" (done) 标志位
                             }
                             else
                             {
-                                Console.WriteLine($"更新压残任务失败或未找到记录。桶号: {targetBarrelID}");
+                                add.textLogAdd($"失败：{processName}未找到记录或数据库操作失败。桶号: {targetBarrelID}");
                                 //向PLC写回失败结果
                                 S7Client.WriteUpdataState("DB91.DBX40.1", true); // 置位 "上传错误" (error) 标志位
                             }
                         }
                         catch (Exception ex)
                         {
-                            Console.WriteLine($"处理压残数据时发生严重错误: {ex.Message}");
+                            add.textLogAdd($"处理{processName}时发生严重错误: {ex.Message}");
                             // 如果发生异常，也向PLC写回错误标志
                             try
                             {
@@ -271,16 +283,16 @@ namespace ViewModels.MainWindow
                             }
                             catch (Exception writeEx)
                             {
-                                Console.WriteLine($"向PLC写入错误标志时也发生错误: {writeEx.Message}");
+                                add.textLogAdd($"向PLC写入{processName}错误标志时也发生错误: {writeEx.Message}");
                             }
                         }
-
                     }
 
                     // 检查C106段运输的标志位,并且进行数据上传操作
                     if (S7Client.CheckPlcUpdateFlags("DB91.DBX80.0")) // 检查 "请求上传" (request) 标志位
                     {
-                        Console.WriteLine("检测到PLC C106段运输数据上传请求，开始处理...");
+                        string processName = "C106段运输数据上传";
+                        add.textLogAdd($"检测到PLC {processName}请求，开始处理...");
 
                         try
                         {
@@ -312,20 +324,20 @@ namespace ViewModels.MainWindow
 
                             if (isSuccess)
                             {
-                                Console.WriteLine($"更新C106段运输数据成功。桶号: {targetBarrelID}, 毛重: {barrelLiquidWeight}, 净重: {liquidWeight}");
+                                add.textLogAdd($"成功完成{processName}。桶号: {targetBarrelID}, 毛重: {barrelLiquidWeight}, 净重: {liquidWeight}");
                                 // 4. 向PLC写回成功结果
                                 S7Client.WriteUpdataState("DB91.DBX80.2", true); // 置位 "上传完成" (done) 标志位
                             }
                             else
                             {
-                                Console.WriteLine($"更新C106段运输数据失败或未找到记录。桶号: {targetBarrelID}");
+                                add.textLogAdd($"失败：{processName}未找到记录或数据库操作失败。桶号: {targetBarrelID}");
                                 // 4. 向PLC写回失败结果
                                 S7Client.WriteUpdataState("DB91.DBX80.1", true); // 置位 "上传错误" (error) 标志位
                             }
                         }
                         catch (Exception ex)
                         {
-                            Console.WriteLine($"处理C106段运输数据时发生严重错误: {ex.Message}");
+                            add.textLogAdd($"处理{processName}时发生严重错误: {ex.Message}");
                             // 如果发生异常，也向PLC写回错误标志
                             try
                             {
@@ -333,10 +345,11 @@ namespace ViewModels.MainWindow
                             }
                             catch (Exception writeEx)
                             {
-                                Console.WriteLine($"向PLC写入错误标志时也发生错误: {writeEx.Message}");
+                                add.textLogAdd($"向PLC写入{processName}错误标志时也发生错误: {writeEx.Message}");
                             }
                         }
                     }
+
                     // 循环检查8个润洗站的状态
                     for (int i = 0; i < 8; i++)
                     {
@@ -346,13 +359,14 @@ namespace ViewModels.MainWindow
                         int currentDataStartByte = currentUpdateStartByte + dataAreaOffset;
 
                         string requestAddress = $"DB90.DBX{currentUpdateStartByte}.0";
-                        string runAddress = $"DB90.DBX{currentUpdateStartByte}.1";
+                        string runAddress = $"DB90.DBX{currentUpdateStartByte}.1"; // 假设runAddress对应error
                         string doneAddress = $"DB90.DBX{currentUpdateStartByte}.2";
 
                         // 检查当前站的上传请求标志位
                         if (S7Client.CheckPlcUpdateFlags(requestAddress))
                         {
-                            Console.WriteLine($"检测到PLC {currentStationNum}号清洗站数据上传请求，开始处理...");
+                            string processName = $"{currentStationNum}号清洗站数据上传";
+                            add.textLogAdd($"检测到PLC {processName}请求，开始处理...");
 
                             try
                             {
@@ -418,33 +432,35 @@ namespace ViewModels.MainWindow
 
                                 if (isSuccess)
                                 {
-                                    Console.WriteLine($"更新 {currentStationNum}号清洗站数据成功。桶号: {targetBarrelID}");
+                                    add.textLogAdd($"成功完成{processName}。桶号: {targetBarrelID}");
                                     S7Client.WriteUpdataState(doneAddress, true); // 置位 "done" 标志位
                                 }
                                 else
                                 {
-                                    Console.WriteLine($"更新 {currentStationNum}号清洗站数据失败或未找到记录。桶号: {targetBarrelID}");
+                                    add.textLogAdd($"失败：{processName}未找到记录或数据库操作失败。桶号: {targetBarrelID}");
                                     S7Client.WriteUpdataState(runAddress, true); // 置位 "run" 标志位 (错误)
                                 }
                             }
                             catch (Exception ex)
                             {
-                                Console.WriteLine($"处理 {currentStationNum}号清洗站数据时发生严重错误: {ex.Message}");
+                                add.textLogAdd($"处理{processName}时发生严重错误: {ex.Message}");
                                 try
                                 {
                                     S7Client.WriteUpdataState(runAddress, true); // 置位 "run" 标志位 (错误)
                                 }
                                 catch (Exception writeEx)
                                 {
-                                    Console.WriteLine($"向PLC写入错误标志时也发生错误: {writeEx.Message}");
+                                    add.textLogAdd($"向PLC写入{processName}错误标志时也发生错误: {writeEx.Message}");
                                 }
                             }
                         }
                     }
+
                     // 检查C302段数据上传请求标志位
                     if (S7Client.CheckPlcUpdateFlags("DB29.DBX0.0")) // 检查 "request" 标志位 (DB29, Byte 0, Bit 0)
                     {
-                        Console.WriteLine("检测到PLC至立库主数据上传请求，开始处理...");
+                        string processName = "C302段至立库主数据上传";
+                        add.textLogAdd($"检测到PLC {processName}请求，开始处理...");
 
                         try
                         {
@@ -471,20 +487,20 @@ namespace ViewModels.MainWindow
                             bool isSuccess = sqlSugarClient.UpdateC302DataByBarrelID(targetBarrelID, dataToUpdate);
                             if (isSuccess)
                             {
-                                Console.WriteLine($"更新至立库主数据成功。桶号: {targetBarrelID}, 毛重: {barrelLiquidWeight}, 净重: {liquidWeight}");
+                                add.textLogAdd($"成功完成{processName}。桶号: {targetBarrelID}, 毛重: {barrelLiquidWeight}, 净重: {liquidWeight}");
                                 // 4. 向PLC写回成功结果
                                 S7Client.WriteUpdataState("DB29.DBX0.2", true); // 置位 "done" 标志位
                             }
                             else
                             {
-                                Console.WriteLine($"更新至立库主数据失败或未找到记录。桶号: {targetBarrelID}");
+                                add.textLogAdd($"失败：{processName}未找到记录或数据库操作失败。桶号: {targetBarrelID}");
                                 // 4. 向PLC写回失败结果
                                 S7Client.WriteUpdataState("DB29.DBX0.1", true); // 置位 "error" 标志位
                             }
                         }
                         catch (Exception ex)
                         {
-                            Console.WriteLine($"处理至立库主数据时发生严重错误: {ex.Message}");
+                            add.textLogAdd($"处理{processName}时发生严重错误: {ex.Message}");
                             // 如果发生异常，也向PLC写回失败结果
                             try
                             {
@@ -492,7 +508,7 @@ namespace ViewModels.MainWindow
                             }
                             catch (Exception writeEx)
                             {
-                                Console.WriteLine($"向PLC写入错误标志时也发生错误: {writeEx.Message}");
+                                add.textLogAdd($"向PLC写入{processName}错误标志时也发生错误: {writeEx.Message}");
                             }
                         }
                     }
