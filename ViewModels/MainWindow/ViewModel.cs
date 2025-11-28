@@ -105,7 +105,7 @@ namespace ViewModels.MainWindow
                     //检查上线的标志位,并且进行数据上传操作
                     if (S7Client.CheckPlcUpdateFlags("DB92.DBX0.0"))
                     {
-                        string targetBarrelID = S7Client.ReadString(DataType.DataBlock, 92,6,10);//获取上线的桶号
+                        string targetBarrelID = S7Client.ReadString(DataType.DataBlock, 92, 6, 10);//获取上线的桶号
 
                         // 创建一个Data 对象
                         var dataToUpdate = new ProduceData
@@ -158,7 +158,7 @@ namespace ViewModels.MainWindow
                                 PressAfterPush = pressAfterPush,
                                 PressFaultCode = string.IsNullOrEmpty(pressOutProcessFault) ? 0 : int.Parse(pressOutProcessFault), // 将错误字符串转为数字
                                 PressUpdateTime = DateTime.Now, // 由MES系统记录上传时间
-      
+
                             };
 
                             // 更新数据库
@@ -256,7 +256,7 @@ namespace ViewModels.MainWindow
                                 Console.WriteLine($"向PLC写入错误标志时也发生错误: {writeEx.Message}");
                             }
                         }
-                       
+
                     }
 
                     // 检查C106段运输的标志位,并且进行数据上传操作
@@ -424,7 +424,64 @@ namespace ViewModels.MainWindow
                             }
                         }
                     }
+                    // 检查至立库主数据上传请求标志位
+                    if (S7Client.CheckPlcUpdateFlags("DB29.DBX0.0")) // 检查 "request" 标志位 (DB29, Byte 0, Bit 0)
+                    {
+                        Console.WriteLine("检测到PLC至立库主数据上传请求，开始处理...");
 
+                        try
+                        {
+                            // 1. 从PLC中读取所有需要的数据
+                            string targetBarrelID = S7Client.ReadString(DataType.DataBlock, 29, 6, 10);   // 桶号
+                            float barrelLiquidWeight = S7Client.ReadReal(DataType.DataBlock, 29, 18);     // 毛重
+                            float liquidWeight = S7Client.ReadReal(DataType.DataBlock, 29, 22);           // 净重
+
+                            // 为了代码健壮性，检查桶号是否有效
+                            if (string.IsNullOrEmpty(targetBarrelID))
+                            {
+                                throw new Exception("从PLC读取的桶号为空，无法进行数据库更新。");
+                            }
+
+                            // 2. 创建并填充数据对象
+                            var dataToUpdate = new ProduceData
+                            {
+                                BarrelID = targetBarrelID,
+                                BarrelLiquidWeight = barrelLiquidWeight,  // 更新毛重
+                                LiquidWeight = liquidWeight,              // 更新净重
+                                                                          // 可以根据需要添加其他相关字段，例如一个通用的更新时间戳
+                                                                          // OnlineTime = DateTime.Now 
+                            };
+
+                            // 3. 调用数据库更新函数
+                            bool isSuccess = sqlSugarClient.UpdateFirstDataByBarrelID(targetBarrelID, dataToUpdate);
+
+                            if (isSuccess)
+                            {
+                                Console.WriteLine($"更新至立库主数据成功。桶号: {targetBarrelID}, 毛重: {barrelLiquidWeight}, 净重: {liquidWeight}");
+                                // 4. 向PLC写回成功结果
+                                S7Client.WriteUpdataState("DB29.DBX0.2", true); // 置位 "done" 标志位
+                            }
+                            else
+                            {
+                                Console.WriteLine($"更新至立库主数据失败或未找到记录。桶号: {targetBarrelID}");
+                                // 4. 向PLC写回失败结果
+                                S7Client.WriteUpdataState("DB29.DBX0.1", true); // 置位 "error" 标志位
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"处理至立库主数据时发生严重错误: {ex.Message}");
+                            // 如果发生异常，也向PLC写回失败结果
+                            try
+                            {
+                                S7Client.WriteUpdataState("DB29.DBX0.1", true); // 置位 "error" 标志位
+                            }
+                            catch (Exception writeEx)
+                            {
+                                Console.WriteLine($"向PLC写入错误标志时也发生错误: {writeEx.Message}");
+                            }
+                        }
+                    }
                 }
             }
 
