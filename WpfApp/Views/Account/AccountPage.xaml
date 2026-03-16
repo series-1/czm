@@ -13,20 +13,29 @@
       Title="PlanPage">
 
     <Grid Margin=" 10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="57*"/>
+            <RowDefinition Height="283*"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="609*"/>
+            <ColumnDefinition Width="27*"/>
+            <ColumnDefinition Width="244*"/>
+        </Grid.ColumnDefinitions>
         <Grid.DataContext>
             <vms:ViewModel/>
         </Grid.DataContext>
-        <StackPanel Orientation="Vertical" HorizontalAlignment="Left" VerticalAlignment="Top">
-            
+        <StackPanel Orientation="Vertical" HorizontalAlignment="Left" VerticalAlignment="Top" Grid.RowSpan="2">
+
             <Button Margin="0 20 0 0" x:Name="registerBtn" Style="{StaticResource MaterialDesignFlatMidBgButton}" materialDesign:ShadowAssist.ShadowDepth="Depth0"
                         Height="53" Width="300" materialDesign:ButtonAssist.CornerRadius="10" 
-                        FontSize="18" Content="注册用户"  Cursor="Hand" Click="BtnRegister"/>
+                        FontSize="18" Content="注册用户"  Cursor="Hand" Click="BtnRegister" RenderTransformOrigin="1.374,0.681"/>
             <Button Margin="0 20 0 0" x:Name="modifyBtn" Style="{StaticResource MaterialDesignFlatMidBgButton}" materialDesign:ShadowAssist.ShadowDepth="Depth0"
                         Height="53" Width="300" materialDesign:ButtonAssist.CornerRadius="10" 
                         FontSize="18" Content="修改密码"  Cursor="Hand" Click="BtnModifyPassword" />
         </StackPanel>
-  
-        
+
+
 
     </Grid>
 </Page>

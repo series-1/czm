@@ -18,6 +18,8 @@ using WpfMES.Views;
 
 using WpfMES.Views.Account;
 
+// 20251204
+
 namespace WpfMES
 {
     /// <summary>
@@ -112,13 +114,12 @@ namespace WpfMES
 
         private void BtnLoginOut(object sender, RoutedEventArgs e)
         {
-            Login loginW = new Login();
+           //Login loginW = new Login();
             
-            this.Close();
-            loginW.Show();
+            //this.Close();
+            //loginW.Show();
             
         }
 
-       
     }
 }

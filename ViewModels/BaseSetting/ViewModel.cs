@@ -11,7 +11,7 @@ namespace ViewModels.BaseSetting
 {
     public class ViewModel : NotifyBase
     {
-        public ViewModel() 
+        public ViewModel()
         {
         }
 
@@ -22,7 +22,7 @@ namespace ViewModels.BaseSetting
         private LogAdd LogAdd = new LogAdd();
         public void openLog()
         {
-            LogAdd.OpenLogText();
+            LogAdd.openLogText();
         }
         /// <summary>
         /// 打开日志
@@ -34,11 +34,38 @@ namespace ViewModels.BaseSetting
                 return new RelayCommandBase((arg) =>
                 {
                     openLog();
-
                 });
             }
-
-
+        }
+        /// <summary>
+        /// 打开日志文件夹
+        /// </summary>
+        public RelayCommandBase OpenLogFolder
+        {
+            get
+            {
+                return new RelayCommandBase((arg) =>
+                {
+                    LogAdd.openLogFolder();
+                });
+            }
+        }
+        public void deleteLog()
+        {
+            LogAdd.deleteLogfile();
+        }
+        /// <summary>
+        /// 删除日志
+        /// </summary>
+        public RelayCommandBase DeleteLog
+        {
+            get
+            {
+                return new RelayCommandBase((arg) =>
+                {
+                    deleteLog();
+                });
+            }
         }
 
 

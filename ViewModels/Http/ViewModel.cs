@@ -182,7 +182,7 @@ namespace ViewModels.Http
             UpdateWaitClearRequest updateWaitClean = new UpdateWaitClearRequest();
             updateWaitClean.PackingCode = barrelID;
             //校验桶号信息接口
-            string url = "http://172.23.34.27:8080/apps/tt-api/api/updatewaitclearl";
+            string url = "http://172.23.34.27:8080/apps/tt-api/api/updatewaitclear";
 
             string str = JsonConvert.SerializeObject(updateWaitClean);
             try

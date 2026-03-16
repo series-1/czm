@@ -218,10 +218,7 @@ namespace ViewModels.MESCom
         /// </summary>
         public void checkRFIDFromMes()
         {
-
-
-
-
+            //GlobalData.Model.RFIDModel.currentDataNums = "当前105段获取到request值为  true";
             //获取数据
             bool state = S7Client.ReadClass(GlobalData.Model.RFIDModel.GetS7ClassData, 105,200);
             if (state)
@@ -232,7 +229,7 @@ namespace ViewModels.MESCom
                 else
                     GlobalData.Model.RFIDModel.SendS7ClassData.bit = true;
 
-                
+                GlobalData.Model.RFIDModel.currentDataNums = "当前105段获取到request值为  true";
                 //心跳
                 GlobalData.Model.RFIDModel.PlcBit = GlobalData.Model.RFIDModel.GetS7ClassData.Bit;
 
@@ -266,15 +263,9 @@ namespace ViewModels.MESCom
 
             }
 
-
-
-
-
-
             //开始一个查询
             if (GlobalData.Model.RFIDModel.CheckRFIDRequest == true && GlobalData.Model.RFIDModel.checkRFIDTrigger == false)
             {
-
                 GlobalData.Model.RFIDModel.CheckRFIDError = false;
                 GlobalData.Model.RFIDModel.CheckRFIDDone = false;
                 GlobalData.Model.RFIDModel.CheckRFIDRun = true;
@@ -285,7 +276,7 @@ namespace ViewModels.MESCom
 
                 //restsharp post桶数据
                 GlobalData.Model.RFIDModel.PostData = http.checkRfidPost(GlobalData.Model.RFIDModel.CheckRfidBarrelNum);
-
+                GlobalData.Model.RFIDModel.currentDataNums = "向工厂MES查询数据";
                 if (GlobalData.Model.RFIDModel.PostData != "false")
                 {
                     try
@@ -330,7 +321,7 @@ namespace ViewModels.MESCom
                         GlobalData.Model.RFIDModel.CheckRFIDError = false;
 
                         LogAdd.textLogAdd("ViewModels.MESCom;"+ "checkRFIDFromMes，查询成功，" + GlobalData.Model.RFIDModel.PostData);
-
+                        GlobalData.Model.RFIDModel.currentDataNums = "向工厂MES查询数据 查询成功";
                         //成功统计
                         GlobalData.Model.RFIDModel.checkCount++;
 
@@ -342,6 +333,7 @@ namespace ViewModels.MESCom
                         GlobalData.Model.RFIDModel.CheckRFIDError = true;
                         //MessageBox.Show("json反序列化错误" + ex.Message);
                         //throw;
+                        GlobalData.Model.RFIDModel.currentDataNums = "向工厂MES查询数据 json反序列化错误";
                         LogAdd.textLogAdd(" MEScon，checkRFIDFromMes，json反序列化错误，" + GlobalData.Model.RFIDModel.RFIDData.barrelID);
                     }
 
@@ -414,10 +406,13 @@ namespace ViewModels.MESCom
                     SQLOp.OpenConnection();
                     int re;
                     re = SQLOp.OperateDate(sql);
-                    
+
                     if (re == 1)
                     {
                         LogAdd.textLogAdd("更新桶数据成功" + barrelID);
+                    }
+                    else {
+                        LogAdd.textLogAdd("更新桶数据失败" + barrelID);
                     }
 
                 }
@@ -488,11 +483,14 @@ namespace ViewModels.MESCom
             //查到数据
             if (dt.Rows.Count == 1 )
             {
+                GlobalData.Model.RFIDModel.currentDataNums = "查询到一个未上传的压残数据";
+                LogAdd.textLogAdd(GlobalData.Model.RFIDModel.currentDataNums);
                 //请求上传
                 GlobalData.Model.PressUpdateModel.Request = true;
                 //
                 GlobalData.Model.PressUpdateModel.ID = dt.Rows[0]["ID"].ToString();
                 GlobalData.Model.PressUpdateModel.ToMesData.barrelID = dt.Rows[0]["barrelID"].ToString();
+                //GlobalData.Model.PressUpdateModel.ToMesData.barrelID = "123";
                 GlobalData.Model.PressUpdateModel.ToMesData.pushUpdateTime = dt.Rows[0]["pressUpdateTime"].ToString();
                 GlobalData.Model.PressUpdateModel.ToMesData.liquidWeight = dt.Rows[0]["liquidWeight"].ToString();
                 GlobalData.Model.PressUpdateModel.ToMesData.pressAfterPush = dt.Rows[0]["pressAfterPush"].ToString();
@@ -507,7 +505,7 @@ namespace ViewModels.MESCom
                 }
                 catch (Exception ex)
                 {
-
+                    GlobalData.Model.RFIDModel.currentDataNums = "上传压残数据错误";
                     LogAdd.textLogAdd("上传压残数据发生错误,PressUpdateMes()" + ex.ToString());
                 }
 
@@ -515,11 +513,13 @@ namespace ViewModels.MESCom
                 if (pressResult == 2)
                 {
                     GlobalData.Model.PressUpdateModel.ToMesData.pressResult = "0";
+                    GlobalData.Model.RFIDModel.currentDataNums = "压残 不合格";
                 }
                 //压残合格
                 else
                 {
                     GlobalData.Model.PressUpdateModel.ToMesData.pressResult = "1";
+                    GlobalData.Model.RFIDModel.currentDataNums = "压残 合格";
                 }
 
 
@@ -557,9 +557,13 @@ namespace ViewModels.MESCom
                     GlobalData.Model.PressUpdateModel.Done = false;
                     GlobalData.Model.PressUpdateModel.Run = true;
                     //接口执行
+                    GlobalData.Model.RFIDModel.currentDataNums = "请求上传压残数据到工厂MES" + dt.Rows[0]["barrelID"].ToString();
+                    LogAdd.textLogAdd(GlobalData.Model.RFIDModel.currentDataNums);
                     GlobalData.Model.PressUpdateModel.ReturnJson = http.UpdatePressDataPost(GlobalData.Model.PressUpdateModel.RequestJson);
-                    if (GlobalData.Model.RFIDModel.PostData != "false")
+                    if (GlobalData.Model.RFIDModel.PostData != "false" && GlobalData.Model.PressUpdateModel.ReturnJson != "false")
                     {
+                        GlobalData.Model.RFIDModel.currentDataNums = "请求上传压残数据到工厂MES 成功" + dt.Rows[0]["barrelID"].ToString();
+                        LogAdd.textLogAdd("请求上传压残数据到工厂MES 成功" + dt.Rows[0]["barrelID"].ToString());
                         try
                         {
                             //反序列化json,得到数据
@@ -569,7 +573,7 @@ namespace ViewModels.MESCom
                         {
 
                             
-                            LogAdd.textLogAdd("上传压残数据发生错误,PressUpdateMes()，反序列化json错误" + ex.ToString());
+                            LogAdd.textLogAdd("向工厂MES上传压残数据发生错误,PressUpdateMes()，反序列化json错误" + ex.ToString());
                             //throw;
                         }
 
@@ -577,6 +581,8 @@ namespace ViewModels.MESCom
                         {
                             //无错误
                             GlobalData.Model.PressUpdateModel.Error = false;
+                            GlobalData.Model.RFIDModel.currentDataNums = "请求上传压残数据到工厂MES 收到无错误" + dt.Rows[0]["barrelID"].ToString();
+                            LogAdd.textLogAdd(GlobalData.Model.RFIDModel.currentDataNums);
                             //if (GlobalData.Model.UpdateModel.)
                         }
                         else
@@ -588,6 +594,8 @@ namespace ViewModels.MESCom
                     {
                         //错误
                         GlobalData.Model.PressUpdateModel.Error = true;
+                        //GlobalData.Model.RFIDModel.currentDataNums = "请求上传压残数据到工厂MES ***********  失败 ********** 失败********" + dt.Rows[0]["barrelID"].ToString();
+                        LogAdd.textLogAdd("请求上传压残数据到工厂MES ***********  失败 ********** 失败********" + dt.Rows[0]["barrelID"].ToString());
                     }
                     //完成
                     GlobalData.Model.PressUpdateModel.Done = true;
@@ -599,7 +607,7 @@ namespace ViewModels.MESCom
             }
             catch (Exception ex)
             {
-                LogAdd.textLogAdd("上传压残数据发生错误,PressUpdateMes()，反序列化json错误" + ex.ToString());
+                LogAdd.textLogAdd("向工厂MES上传压残数据发生错误,PressUpdateMes()，反序列化json错误" + ex.ToString());
                 //MessageBox.Show(ex.ToString());
                 //throw;
             }
@@ -620,7 +628,7 @@ namespace ViewModels.MESCom
                 int j = SQLOp.OperateDate(sql);
                 if (j == 1)
                 {
-                    LogAdd.textLogAdd("已修改ID:" + GlobalData.Model.PressUpdateModel.ID + "，桶号：" + GlobalData.Model.PressUpdateModel.ToMesData.barrelID + "压残上传状态！" + GlobalData.Model.PressUpdateModel.RequestJson);
+                    LogAdd.textLogAdd("向工厂MES上传压残成功，已修改ID:" + GlobalData.Model.PressUpdateModel.ID + "，桶号：" + GlobalData.Model.PressUpdateModel.ToMesData.barrelID + "压残上传状态！" + GlobalData.Model.PressUpdateModel.RequestJson);
                     GlobalData.Model.PressUpdateModel.Request = false;
                     GlobalData.Model.PressUpdateModel.DoneACK = true;
                     GlobalData.Model.PressUpdateModel.updateCount++;
@@ -649,11 +657,14 @@ namespace ViewModels.MESCom
             //查到数据
             if (dt.Rows.Count == 1)
             {
+                GlobalData.Model.RFIDModel.currentDataNums = "查询到一个润洗未上传" + dt.Rows[0]["barrelID"].ToString();
+                LogAdd.textLogAdd("查询到一个润洗未上传" + dt.Rows[0]["barrelID"].ToString());
                 //请求上传
                 GlobalData.Model.RinseUpdateModel.Request = true;
                 //
                 GlobalData.Model.RinseUpdateModel.ID = dt.Rows[0]["ID"].ToString();
                 GlobalData.Model.RinseUpdateModel.ToMesData.barrelID = dt.Rows[0]["barrelID"].ToString();
+                //GlobalData.Model.RinseUpdateModel.ToMesData.barrelID = "123";
                 GlobalData.Model.RinseUpdateModel.ToMesData.barrelLiquidWeight = dt.Rows[0]["barrelLiquidWeight"].ToString();
                 GlobalData.Model.RinseUpdateModel.ToMesData.barrelLiquidWeightAfterPress = dt.Rows[0]["barrelLiquidWeightAfterPress"].ToString();
                 GlobalData.Model.RinseUpdateModel.ToMesData.pressAfterPush = dt.Rows[0]["pressAfterPush"].ToString();
@@ -683,7 +694,7 @@ namespace ViewModels.MESCom
 
                 //类内元素改变，界面不响应，用类修改出发响应
                 GlobalData.Model.RinseUpdateModel.ToMesData = GlobalData.Model.RinseUpdateModel.ToMesData;
-
+                LogAdd.textLogAdd("润洗将洗桶状态修改为testConclusion = 11 ");
             }
 
             else
@@ -713,9 +724,11 @@ namespace ViewModels.MESCom
                     GlobalData.Model.RinseUpdateModel.Done = false;
                     GlobalData.Model.RinseUpdateModel.Run = true;
                     //接口执行
+                    LogAdd.textLogAdd("请求上传润洗数据到工厂MES" + dt.Rows[0]["barrelID"].ToString());
                     GlobalData.Model.RinseUpdateModel.ReturnJson = http.UpdateRinseDataPost(GlobalData.Model.RinseUpdateModel.RequestJson);
                     if (GlobalData.Model.RFIDModel.PostData != "false")
                     {
+                        LogAdd.textLogAdd("请求上传润洗数据到工厂MES  成功请求" + dt.Rows[0]["barrelID"].ToString());
                         try
                         {
                             //反序列化json,得到数据
@@ -732,6 +745,7 @@ namespace ViewModels.MESCom
                         {
                             //无错误
                             GlobalData.Model.RinseUpdateModel.Error = false;
+                            LogAdd.textLogAdd("请求上传润洗数据到工厂MES  成功上传给工厂mes" + dt.Rows[0]["barrelID"].ToString());
                             //if (GlobalData.Model.UpdateModel.)
                         }
                         else
@@ -743,6 +757,7 @@ namespace ViewModels.MESCom
                     {
                         //错误
                         GlobalData.Model.RinseUpdateModel.Error = true;
+                        LogAdd.textLogAdd("请求上传润洗数据到工厂MES  **************失败  失败  失败 *************" + dt.Rows[0]["barrelID"].ToString());
                     }
                     //完成
                     GlobalData.Model.RinseUpdateModel.Done = true;
@@ -814,6 +829,7 @@ namespace ViewModels.MESCom
 
                 // 编码桶号数据
                 string CheckRfidBarrelNum = System.Text.Encoding.UTF8.GetString(GlobalData.Model.RFIDModel.GetS7ClassData.rfidByte).Trim();
+                //string CheckRfidBarrelNum = "123";
                 if (CheckRfidBarrelNum != GlobalData.Model.RFIDModel.CheckRfidBarrelNumTrigger)
                 {
                     GlobalData.Model.RFIDModel.CheckRfidBarrelNum = CheckRfidBarrelNum;

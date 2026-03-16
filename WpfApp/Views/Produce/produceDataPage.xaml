@@ -30,71 +30,72 @@
                 <StackPanel Orientation="Horizontal" Margin="5 0 0 0">
                     <StackPanel Orientation="Vertical" Margin="5 0 0 0">
                         <StackPanel Orientation="Horizontal" Margin="5 10 0 0">
-                    <StackPanel Orientation="Vertical"   Margin="5 0 0 0">
-                        <TextBlock Text="桶号" VerticalAlignment="Top"/>
-                              <TextBox Width="150" Height="25"  Margin="0 5 0 0" Text="{Binding SelectBarrelID ,Mode=TwoWay}"/>
-                    </StackPanel>
-                    <StackPanel Orientation="Vertical"   Margin="5 0 0 0">
-                        <TextBlock Text="压残站号" VerticalAlignment="Top"/>
+                            <StackPanel Orientation="Vertical"   Margin="5 0 0 0">
+                                <TextBlock Text="桶号" VerticalAlignment="Top"/>
+                                <TextBox Width="150" Height="25"  Margin="0 5 0 0" Text="{Binding SelectBarrelID ,Mode=TwoWay}"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Vertical"   Margin="5 0 0 0">
+                                <TextBlock Text="压残站号" VerticalAlignment="Top"/>
                                 <ComboBox Width="100" Height="25"  Margin="0 5 0 0" ItemsSource="{Binding selectPressOutStationItem ,Mode=TwoWay}" SelectedIndex="{Binding PressOutStationNum ,Mode=TwoWay}"/>
-                    </StackPanel>
-                    <StackPanel Orientation="Vertical"   Margin="5 0 0 0">
-                        <TextBlock Text="润洗站号" VerticalAlignment="Top"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Vertical"   Margin="5 0 0 0">
+                                <TextBlock Text="润洗站号" VerticalAlignment="Top"/>
                                 <ComboBox Width="100" Height="25"  Margin="0 5 0 0" ItemsSource="{Binding selectWashStationItem ,Mode=TwoWay}" SelectedIndex="{Binding WashStationNum ,Mode=TwoWay}"/>
-                    </StackPanel>
-                    <StackPanel Orientation="Vertical" Margin="5 0 0 0">
-                        <TextBlock Text="产品编号"  VerticalAlignment="Top"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Vertical" Margin="5 0 0 0">
+                                <TextBlock Text="产品编号"  VerticalAlignment="Top"/>
                                 <TextBox Width="150" Height="25"  Margin="0 5 0 0" Text="{Binding SelectBatchNum ,Mode=TwoWay}"/>
-                    </StackPanel>
+                            </StackPanel>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="5 10 0 0">
                             <StackPanel Orientation="Vertical">
-                        <TextBlock Text="时间筛选条件"  VerticalAlignment="Top"/>
-                        <ComboBox   Width="100" Height="25" SelectionChanged="PrintText"  Margin="0 5 0 0"
+                                <TextBlock Text="时间筛选条件"  VerticalAlignment="Top"/>
+                                <ComboBox   Width="100" Height="25" SelectionChanged="PrintText"  Margin="0 5 0 0"
                             ItemsSource="{Binding selectTimeItem ,Mode=TwoWay}"
                                     SelectedIndex="{Binding SelectTimeCon ,Mode=TwoWay}">
 
 
-                        </ComboBox>
-                    </StackPanel>
-                    <StackPanel Orientation="Vertical" Margin="5 0 0 0">
-                        <TextBlock Text="开始时间"  VerticalAlignment="Top"/>
-                        <StackPanel Orientation="Horizontal">
-                            <DatePicker                              
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Orientation="Vertical" Margin="5 0 0 0">
+                                <TextBlock Text="开始时间"  VerticalAlignment="Top"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <DatePicker                              
                                 FirstDayOfWeek="Monday" Width="90" Height="25"  Margin="0 5 0 0" IsTodayHighlighted="True" Cursor="ScrollAll" 
                                     SelectedDate="{Binding SelectStartDate ,Mode=TwoWay}"/>
-                            <materialDesign:TimePicker Is24Hours="True" Width="60" Margin="5 5 0 0" SelectedTime="{Binding SelectStartTime ,Mode=TwoWay}"/>
-                        </StackPanel>
-                        
+                                    <materialDesign:TimePicker Is24Hours="True" Width="60" Margin="5 5 0 0" SelectedTime="{Binding SelectStartTime ,Mode=TwoWay}"/>
+                                </StackPanel>
 
-                    </StackPanel>
-                    <StackPanel Orientation="Vertical" Margin="5 0 0 0">
-                        <TextBlock Text="结束时间"  VerticalAlignment="Top"/>
-                        <StackPanel Orientation="Horizontal">
-                            <DatePicker                             
+
+                            </StackPanel>
+                            <StackPanel Orientation="Vertical" Margin="5 0 0 0">
+                                <TextBlock Text="结束时间"  VerticalAlignment="Top"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <DatePicker                             
                                 FirstDayOfWeek="Monday" Width="90" Height="25" SelectedDate="{Binding SelectEndDate ,Mode=TwoWay}" Margin="0 5 0 0" IsTodayHighlighted="True" Cursor="ScrollAll"/>
-                            <materialDesign:TimePicker Is24Hours="True" Width="60" Margin="5 5 0 0" SelectedTime="{Binding SelectEndTime ,Mode=TwoWay}"/>
-                        </StackPanel>
+                                    <materialDesign:TimePicker Is24Hours="True" Width="60" Margin="5 5 0 0" SelectedTime="{Binding SelectEndTime ,Mode=TwoWay}"/>
+                                </StackPanel>
                             </StackPanel>
 
                         </StackPanel>
                     </StackPanel>
                     <Button Content="查找" Width="60" Height="25" Margin="10 0 0 0" Command="{Binding SearchPlan}"/>
                     <Button Content="重置" Width="60" Height="25" Margin="10 0 0 0" Cursor="Hand" Command="{Binding ResetSearchCondition}"/>
-                    
+
                     <Button Content="导出" Width="60" Height="25" Margin="10 0 0 0" Cursor="Hand" Command="{Binding DataToExcel}"/>
-                    
+
                 </StackPanel>
             </StackPanel>
+            <Label x:Name="RealTimeInfo" Content="" HorizontalAlignment="Left" Margin="771,0,0,0" VerticalAlignment="Center" Width="349" Height="67"/>
 
         </Grid>
         <Grid  Grid.Row="1" Background="{DynamicResource MaterialDesignPaper}" >
             <DataGrid ItemsSource="{Binding PlanList}" ColumnWidth="*" AutoGenerateColumns="False"   CanUserAddRows="False" >
                 <DataGrid.ColumnHeaderStyle >
-    
-   
+
+
                     <Style TargetType="DataGridColumnHeader">
-                        
+
                         <Setter Property="Padding" Value="0"/>
                         <Setter Property="Background" Value="{DynamicResource MaterialDesignPaper}"/>
                         <Setter
@@ -104,7 +105,7 @@
                                     <TextBlock
                                       Text="{Binding}"
                                       TextAlignment="Center"
-                                      TextWrapping="Wrap" />    
+                                      TextWrapping="Wrap" />
                                 </DataTemplate>
                             </Setter.Value>
                         </Setter>
@@ -123,7 +124,7 @@
 
                     <DataGridTextColumn Header="序号" Width="80" Binding="{Binding ID}"/>
                     <DataGridTextColumn Header="桶号" Width="100" Binding="{Binding barrelID}"  />
-                    
+
                     <DataGridTemplateColumn Header="操作" Width="130">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
@@ -136,7 +137,7 @@
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn >
-                    
+
                     <DataGridTextColumn Header="桶皮重" Width="50" Binding="{Binding barrelWeight}"/>
                     <DataGridTextColumn Header="产品编号" Width="100" Binding="{Binding productCode}"/>
                     <DataGridTextColumn Header="润洗次数" Width="30" Binding="{Binding rinseTimes}"/>
@@ -144,11 +145,11 @@
                     <DataGridTextColumn Header="毛重(Kg)" Width="50" Binding="{Binding barrelLiquidWeight}"/>
                     <DataGridTextColumn Header="净重(Kg)" Width="50" Binding="{Binding liquidWeight}"/>
                     <DataGridTextColumn Header="上线时间" Width="80" Binding="{Binding onlineTime}"/>
-                    
-                    
-                    
 
-                    
+
+
+
+
                     <DataGridTextColumn Header="压残站号" Width="30" Binding="{Binding pressOutStation}"/>
                     <DataGridTextColumn Header="压残前压力(MPa)" Width="50" Binding="{Binding pressBeforePush}"/>
                     <DataGridTextColumn Header="压残时长(s)" Width="40" Binding="{Binding pressOutTime}"/>
@@ -158,7 +159,7 @@
 
                     <DataGridTextColumn Header="压残后毛重" Width="50" Binding="{Binding barrelLiquidWeightAfterPress}"/>
                     <DataGridTextColumn Header="压残后净重" Width="50" Binding="{Binding liquidWeightAfterPress}"/>
-                   
+
                     <DataGridTextColumn Header="压残后错误代码" Width="30" Binding="{Binding afterPressFaultCode}"/>
                     <DataGridTextColumn Header="压残后上传状态" Width="30" Binding="{Binding updateStateAfterPress}"/>
                     <DataGridTextColumn Header="压残后上传时间" Width="80" Binding="{Binding updateTimeAfterPress}"/>
@@ -166,7 +167,7 @@
 
                     <DataGridTextColumn Header="压残上传MES状态" Width="30" Binding="{Binding pressUpdateToMesStates}"/>
                     <DataGridTextColumn Header="压残上传MES时间" Width="100" Binding="{Binding pressUpdateToMesTime}"/>
-                    
+
                     <DataGridTextColumn Header="润洗站号" Width="30" Binding="{Binding WashStationNum}"/>
                     <DataGridTextColumn Header="溶剂类型" Width="30" Binding="{Binding solventType}"/>
                     <DataGridTextColumn Header="润洗前压力" Width="40" Binding="{Binding pressBeforeRinse}"/>
@@ -201,7 +202,7 @@
                     <DataGridTextColumn Header="润洗上传MES状态" Width="30" Binding="{Binding rinseUpdateToMESStates}"/>
                     <DataGridTextColumn Header="润洗上传MES时间" Width="80" Binding="{Binding rinseUpdateToMESTime}"/>
 
-                    
+
 
                 </DataGrid.Columns>
 

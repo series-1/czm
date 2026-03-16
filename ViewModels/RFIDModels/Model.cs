@@ -44,7 +44,9 @@ namespace ViewModels.RFIDModels
         public int CheckRfidRetryCount { get; set; } = 0; // 重试计数器
         public bool IsProcessingCheck { get; set; } = false; // 是否正在处理中
 
+        public string currentDataNums { get; set; } = ""; //  当前在什么plc运行到什么位置
 
+        public string currentBarrelNum { get; set; } = "";// 当前手动扫码的桶号
         /// <summary>
         /// 查询RFID位置
         /// </summary>

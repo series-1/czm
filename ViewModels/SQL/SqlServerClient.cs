@@ -1,9 +1,12 @@
-﻿using System;
+﻿using SqlSugar;
+using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
+using System.Linq.Expressions;
+using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
-using SqlSugar;
 using ViewModels.Account;
 using ViewModels.Log;
 
@@ -12,7 +15,7 @@ namespace ViewModels.SQL
     internal class SqlServerClient
     {
         // 数据库相关变量
-        private static string sqlServerHostIP = "localhost";
+        private static string sqlServerHostIP = ".\\TEW_SQLEXPRESS";
         private static string sqlServerUserName = "sa";
         private static string sqlServerPassword = "123456";
         private static string sqlServerDbName = "ZhongHua";
@@ -285,9 +288,12 @@ namespace ViewModels.SQL
 
                 bool hasUpdates = false;
 
-                if (dataToUpdate.BarrelLiquidWeight.HasValue) { updateable = updateable.SetColumns(p => p.BarrelLiquidWeight == dataToUpdate.BarrelLiquidWeight.Value); hasUpdates = true; }
-                if (dataToUpdate.LiquidWeight.HasValue) { updateable = updateable.SetColumns(p => p.LiquidWeight == dataToUpdate.LiquidWeight.Value); hasUpdates = true; }
+                if (dataToUpdate.BarrelLiquidWeightAfterPress!=0) { updateable = updateable.SetColumns(p => p.BarrelLiquidWeightAfterPress == dataToUpdate.BarrelLiquidWeightAfterPress); hasUpdates = true; }
+                if (dataToUpdate.LiquidWeightAfterPress != 0) { updateable = updateable.SetColumns(p => p.LiquidWeightAfterPress == dataToUpdate.LiquidWeightAfterPress); hasUpdates = true; }
                 if (dataToUpdate.OnlineTime.HasValue) { updateable = updateable.SetColumns(p => p.OnlineTime == dataToUpdate.OnlineTime.Value); hasUpdates = true; }
+                if (dataToUpdate.AfterPressFaultCode!=0) { updateable = updateable.SetColumns(p => p.AfterPressFaultCode == dataToUpdate.AfterPressFaultCode); hasUpdates = true; }
+                if (dataToUpdate.UpdateStateAfterPress != 0) { updateable = updateable.SetColumns(p => p.UpdateStateAfterPress == dataToUpdate.UpdateStateAfterPress); hasUpdates = true; }
+                if (dataToUpdate.UpdateTimeAfterPress.HasValue) { updateable = updateable.SetColumns(p => p.UpdateTimeAfterPress == dataToUpdate.UpdateTimeAfterPress); hasUpdates = true; }
 
                 if (!hasUpdates)
                 {
@@ -439,8 +445,10 @@ namespace ViewModels.SQL
 
                 bool hasUpdates = false;
 
-                if (dataToUpdate.BarrelLiquidWeight.HasValue) { updateable = updateable.SetColumns(p => p.BarrelLiquidWeight == dataToUpdate.BarrelLiquidWeight.Value); hasUpdates = true; }
-                if (dataToUpdate.LiquidWeight.HasValue) { updateable = updateable.SetColumns(p => p.LiquidWeight == dataToUpdate.LiquidWeight.Value); hasUpdates = true; }
+                if (dataToUpdate.BarrelLiquidWeightAfterRinse!=0) { updateable = updateable.SetColumns(p => p.BarrelLiquidWeightAfterRinse == dataToUpdate.BarrelLiquidWeightAfterRinse); hasUpdates = true; }
+                if (dataToUpdate.LiquidWeightAfterRinse!=0) { updateable = updateable.SetColumns(p => p.LiquidWeightAfterRinse == dataToUpdate.LiquidWeightAfterRinse); hasUpdates = true; }
+                if (dataToUpdate.WeightStatesAfterRinse!=0) { updateable = updateable.SetColumns(p => p.WeightStatesAfterRinse == dataToUpdate.WeightStatesAfterRinse); hasUpdates = true; }
+                if (dataToUpdate.AfterRinseUpdateTime.HasValue) { updateable = updateable.SetColumns(p => p.AfterRinseUpdateTime == dataToUpdate.AfterRinseUpdateTime); hasUpdates = true; }
 
                 if (!hasUpdates)
                 {
@@ -468,5 +476,173 @@ namespace ViewModels.SQL
                 return false;
             }
         }
+
+
+        // 20251130 czq
+ 
+/// <summary>
+/// 通用查询方法：通过指定字段值 + 当天24小时时间范围，查询目标字段的值（返回第一条匹配记录）
+/// 兼容所有 SqlSugar 版本（4.x/5.x/6.x），无扩展方法依赖
+/// </summary>
+/// <typeparam name="TEntity">数据库实体类型（对应表）</typeparam>
+/// <typeparam name="TCondition">查询条件字段的类型（如：string/int）</typeparam>
+/// <typeparam name="TResult">目标查询字段的返回类型（如：decimal/string）</typeparam>
+/// <param name="conditionFieldExpr">查询条件字段表达式（如：p => p.BarrelID）</param>
+/// <param name="conditionValue">查询条件字段的值（如：具体桶号）</param>
+/// <param name="timeFieldExpr">时间筛选字段表达式（如：p => p.AfterRinseUpdateTime）</param>
+/// <param name="targetFieldExpr">需要查询的目标字段表达式（如：p => p.LiquidWeightAfterRinse）</param>
+/// <returns>目标字段的值（未找到返回对应类型默认值）</returns>
+public TResult QueryFieldByConditionAndTodayDate<TEntity, TCondition, TResult>(
+    Expression<Func<TEntity, TCondition>> conditionFieldExpr,
+    TCondition conditionValue,
+    Expression<Func<TEntity, DateTime?>> timeFieldExpr, // 支持可空DateTime（非空可强转）
+    Expression<Func<TEntity, TResult>> targetFieldExpr)
+    where TEntity : class, new()
+    {
+        // 1. 参数合法性校验（编译时已校验字段存在，只需校验非空）
+        if (conditionFieldExpr == null)
+        {
+            add.textLogAdd("错误：QueryFieldByConditionAndTodayDate 方法中查询条件字段表达式(conditionFieldExpr)不能为空。");
+            return default(TResult);
+        }
+        if (conditionValue == null || conditionValue.Equals(default(TCondition)))
+        {
+            add.textLogAdd("错误：QueryFieldByConditionAndTodayDate 方法中查询条件字段值(conditionValue)不能为空。");
+            return default(TResult);
+        }
+        if (timeFieldExpr == null)
+        {
+            add.textLogAdd("错误：QueryFieldByConditionAndTodayDate 方法中时间筛选字段表达式(timeFieldExpr)不能为空。");
+            return default(TResult);
+        }
+        if (targetFieldExpr == null)
+        {
+            add.textLogAdd("错误：QueryFieldByConditionAndTodayDate 方法中目标查询字段表达式(targetFieldExpr)不能为空。");
+            return default(TResult);
+        }
+
+        try
+        {
+            // 2. 构造当天24小时时间范围（兼容所有时间精度）
+            DateTime todayStart = DateTime.Today; // 当天00:00:00
+            DateTime todayEnd = todayStart.AddDays(1).AddMilliseconds(-1); // 当天23:59:59.999
+
+            // 3. 构造查询条件（纯表达式树，无扩展方法依赖）
+            var query = dataBase.Queryable<TEntity>();
+
+            // 3.1 条件1：字段值匹配（替换 Eq 方法，纯 LINQ 表达式）
+            BinaryExpression equalExpr = Expression.Equal(
+                conditionFieldExpr.Body,
+                Expression.Constant(conditionValue, typeof(TCondition))
+            );
+            Expression<Func<TEntity, bool>> equalCondition = Expression.Lambda<Func<TEntity, bool>>(
+                equalExpr,
+                conditionFieldExpr.Parameters[0]
+            );
+            query = query.Where(equalCondition);
+
+            // 3.2 条件2：时间在当天范围内（处理可空DateTime，无 Invoke 依赖）
+            // 解析时间字段的 MemberExpression（如：p.AfterRinseUpdateTime）
+            MemberExpression timeMemberExpr = GetMemberExpression(timeFieldExpr.Body);
+            if (timeMemberExpr == null)
+            {
+                add.textLogAdd("错误：QueryFieldByConditionAndTodayDate 方法中时间字段表达式解析失败。");
+                return default(TResult);
+            }
+
+            // 构造时间条件：timeField != null && timeField >= todayStart && timeField <= todayEnd
+            Expression timeHasValueExpr = Expression.NotEqual(
+                timeMemberExpr,
+                Expression.Constant(null, typeof(DateTime?))
+            );
+            Expression timeGreaterExpr = Expression.GreaterThanOrEqual(
+                Expression.Property(timeMemberExpr, "Value"), // 取可空类型的 Value
+                Expression.Constant(todayStart, typeof(DateTime))
+            );
+            Expression timeLessExpr = Expression.LessThanOrEqual(
+                Expression.Property(timeMemberExpr, "Value"),
+                Expression.Constant(todayEnd, typeof(DateTime))
+            );
+            BinaryExpression timeAndExpr = Expression.AndAlso(
+                timeHasValueExpr,
+                Expression.AndAlso(timeGreaterExpr, timeLessExpr)
+            );
+            Expression<Func<TEntity, bool>> timeCondition = Expression.Lambda<Func<TEntity, bool>>(
+                timeAndExpr,
+                timeFieldExpr.Parameters[0]
+            );
+            query = query.Where(timeCondition);
+
+            // 4. 执行查询（兼容低版本 FirstOrDefault，用 Take(1) 兜底）
+            List<TResult> resultList = query.Select(targetFieldExpr).Take(1).ToList();
+            TResult targetValue = resultList.Any() ? resultList[0] : default(TResult);
+
+            // 5. 结果处理与日志记录
+            bool isDefault = targetValue == null || targetValue.Equals(default(TResult));
+            string conditionFieldName = GetExpressionFieldName(conditionFieldExpr);
+            string timeFieldName = GetExpressionFieldName(timeFieldExpr);
+            string targetFieldName = GetExpressionFieldName(targetFieldExpr);
+
+            if (isDefault)
+            {
+                add.textLogAdd($"警告：QueryFieldByConditionAndTodayDate 方法中，未找到符合条件的记录。" +
+                    $"条件字段: {conditionFieldName}, 条件值: {conditionValue}, " +
+                    $"时间字段: {timeFieldName}, 目标字段: {targetFieldName}, " +
+                    $"时间范围: {todayStart:yyyy-MM-dd HH:mm:ss} 至 {todayEnd:yyyy-MM-dd HH:mm:ss}");
+                return default(TResult);
+            }
+
+            // 成功日志
+            add.textLogAdd($"成功查询目标字段值。条件字段: {conditionFieldName}, 条件值: {conditionValue}, " +
+                $"时间字段: {timeFieldName}, 目标字段: {targetFieldName}, " +
+                $"时间范围: {todayStart:yyyy-MM-dd HH:mm:ss} 至 {todayEnd:yyyy-MM-dd HH:mm:ss}, " +
+                $"查询结果: {targetValue}");
+
+            return targetValue;
+        }
+        catch (Exception ex)
+        {
+            // 异常日志（解析字段名用于排查）
+            string conditionFieldName = GetExpressionFieldName(conditionFieldExpr);
+            string timeFieldName = GetExpressionFieldName(timeFieldExpr);
+            string targetFieldName = GetExpressionFieldName(targetFieldExpr);
+
+            add.textLogAdd($"QueryFieldByConditionAndTodayDate 方法执行异常。条件字段: {conditionFieldName}, " +
+                $"条件值: {conditionValue}, 时间字段: {timeFieldName}, 目标字段: {targetFieldName}, " +
+                $"异常信息: {ex.Message}");
+            return default(TResult);
+        }
     }
+
+    #region 辅助方法（表达式树解析）
+    /// <summary>
+    /// 解析表达式树，获取 MemberExpression（处理可空类型转换）
+    /// </summary>
+    private MemberExpression GetMemberExpression(Expression expr)
+    {
+        if (expr is MemberExpression memberExpr)
+        {
+            return memberExpr;
+        }
+        // 处理可空类型的转换（如：(DateTime?)p.CreateTime）
+        else if (expr is UnaryExpression unaryExpr && unaryExpr.Operand is MemberExpression unaryMemberExpr)
+        {
+            return unaryMemberExpr;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// 从表达式树中解析字段名（兼容普通字段和可空字段）
+    /// </summary>
+    private string GetExpressionFieldName<T, TProperty>(Expression<Func<T, TProperty>> expr)
+    {
+        if (expr == null) return "未知字段";
+
+        MemberExpression memberExpr = GetMemberExpression(expr.Body);
+        return memberExpr?.Member.Name ?? "未知字段";
+    }
+    #endregion
+
+}
 }
